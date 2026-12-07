@@ -56,6 +56,7 @@ function trovaVoce() {
 }
 if ("speechSynthesis" in window) { trovaVoce(); speechSynthesis.onvoiceschanged = trovaVoce; }
 function parla(testo) {
+  return; // voce disattivata su richiesta di Mo
   if (!S.voce || !("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(testo.replace(/\.\.\./g, ","));
@@ -190,7 +191,6 @@ function pannelloGenitori() {
       <label>Tempo di gioco oggi <b>${Math.floor(S.secondi / 60)} min</b></label>
       <label>Minuti per sessione
         <select id="lim">${[10, 15, 20, 30, 45].map((m) => `<option ${m === S.limiteMin ? "selected" : ""}>${m}</option>`).join("")}</select></label>
-      <label>Lettura ad alta voce <input type="checkbox" id="voce" ${S.voce ? "checked" : ""}></label>
       <label>Figurine trovate <b>${S.figurine.length} / ${GIOCATORI.length}</b></label>
       <button class="btn sec" id="azzera">Azzera il tempo di oggi</button>
       <button class="btn sec" id="cambia">Cambia PIN</button>
@@ -200,7 +200,6 @@ function pannelloGenitori() {
       Foto: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, tramite Wikipedia, con licenze libere (gli autori sono indicati nella pagina di ogni foto). Bandiere: <a href="https://flagcdn.com" target="_blank" rel="noopener">flagcdn.com</a>.</p>
     </div>`);
   $app.querySelector("#lim").onchange = (e) => { S.limiteMin = +e.target.value; save(); };
-  $app.querySelector("#voce").onchange = (e) => { S.voce = e.target.checked; save(); };
   $app.querySelector("#azzera").onclick = () => { S.secondi = 0; S.sblocchi = 0; avvisato = false; save(); toast("Tempo azzerato"); pannelloGenitori(); };
   $app.querySelector("#cambia").onclick = () => primoAvvio();
   $app.querySelector("#foto").onclick = async () => { FOTO = {}; localStorage.removeItem(FKEY); await caricaFoto(); toast(`Foto caricate: ${Object.keys(FOTO).length}`); };
@@ -303,14 +302,12 @@ function giocoDomande({ titolo, domande, fine }) {
     render(`${barra(titolo)}
       <div class="dots">${domande.map((_, i) => `<i class="${i < k ? (esiti[i] ? "ok" : "ko") : i === k ? "cur" : ""}"></i>`).join("")}</div>
       <div class="qcard">
-        <button class="speak" id="sp">🔊</button>
         ${d.flag ? `<img class="flagbig" src="${bandiera(d.flag, 640)}" alt="">` : ""}
         ${d.foto ? `<img class="foto" src="${esc(d.foto)}" alt="">` : ""}
         <div class="question">${esc(d.q)}</div>
       </div>
       <div class="answers">${opzioni.map((o, i) => `<button class="ans" data-o="${esc(o)}"><span class="k">${LETTERE[i]}</span>${esc(o)}</button>`).join("")}</div>`);
     const leggi = () => parla(`${d.q} ${opzioni.slice(0, -1).join(", ")}, oppure ${opzioni[opzioni.length - 1]}?`);
-    $app.querySelector("#sp").onclick = leggi;
     leggi();
     let fatto = false;
     $app.querySelectorAll(".ans").forEach((b) => b.onclick = () => {

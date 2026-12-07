@@ -24,14 +24,14 @@ const hashPin = (p) => { let h = 7; for (const c of "marin" + p) h = (h * 31 + c
 // Bandiere: flagcdn.com (immagini delle bandiere, libere). Foto: Wikipedia / Wikimedia Commons, solo licenze libere.
 const bandiera = (paese, w = 320) => `https://flagcdn.com/w${w}/${PAESI[paese].code}.png`;
 const wikiTitolo = (x) => x.wiki || x.nome;
-const FKEY = "marin-foto-v1";
+const FKEY = "marin-foto-v2";
 let FOTO = {};
 try { const c = JSON.parse(localStorage.getItem(FKEY) || "null"); if (c && Date.now() - c.t < 7 * 864e5) FOTO = c.f; } catch (e) {}
 const foto = (x) => FOTO[wikiTitolo(x)] || null;
 
 async function caricaFoto() {
   if (Object.keys(FOTO).length) return;
-  const titoli = [...new Set([...GIOCATORI, ...LUOGHI].map(wikiTitolo))];
+  const titoli = [...new Set([...GIOCATORI, ...LUOGHI, ...Object.values(PORTIERI)].map(wikiTitolo))];
   const out = {};
   for (let i = 0; i < titoli.length; i += 45) {
     const parte = titoli.slice(i, i + 45);
@@ -467,7 +467,7 @@ function memory(modo) {
 function rigori() {
   const sq = ["inter", "svizzera", "croazia"];
   render(`${barra("Rigori")}<h2>Con che maglia tiri?</h2>
-    <div class="levels">${sq.map((s, i) => `<button class="tile ${["g1", "g3", "g6"][i]} wide" data-s="${s}"><span class="ico">⚽</span>${SQUADRE[s].nome}<small>${s === "inter" ? "Nerazzurri" : "Nazionale"}</small></button>`).join("")}</div>
+    <div class="levels">${sq.map((s, i) => `<button class="tile ${["g1", "g3", "g6"][i]} wide" data-s="${s}"><span class="ico">⚽</span>${SQUADRE[s].nome}<small>In porta: ${PORTIERI[s].nome}</small></button>`).join("")}</div>
     <p class="sub" style="margin-top:14px">Record: ${S.record.rigori ?? 0} gol su 5</p>`);
   // bandiere vere sulle tessere delle nazionali
   $app.querySelectorAll("[data-s]").forEach((b) => {
@@ -475,11 +475,11 @@ function rigori() {
     if (s !== "inter") b.querySelector(".ico").innerHTML = `<img src="${bandiera(s, 160)}" style="width:80px;border-radius:8px" alt="">`;
     b.onclick = () => partitaRigori(s);
   });
-  parla("Con che maglia vuoi tirare i rigori contro papà Mattia? Inter, Svizzera, oppure Croazia?");
+  
 }
 
 // coordinate (in % del campo) dei 6 punti della porta: stesse per palla e portiere
-const FRASI_PAPA = ["Ciao Marin! Facciamo una partita?", "Forza Inter! A cosa giochiamo oggi?", "Riuscirai a battermi ai rigori? 🧤", "Quante figurine trovi oggi?", "Sei pronto, campione?"];
+const FRASI_PAPA = ["Ciao Marin! Facciamo una partita?", "Forza Inter! A cosa giochiamo oggi?", "Riuscirai a segnare ai rigori? 🧤", "Quante figurine trovi oggi?", "Sei pronto, campione?"];
 const PORTA_X = [22, 50, 78], PORTA_Y = [20, 40]; // la porta occupa x 7%..93% e y 9%..51% del campo
 
 function partitaRigori(sq) {
@@ -494,11 +494,13 @@ function partitaRigori(sq) {
     }
     const g = tiratori[tiro];
     const f = foto(g);
+    const por = PORTIERI[sq], fp = foto(por);
+    const segno = por.paese ? `<img src="${bandiera(por.paese, 40)}" style="width:22px;border-radius:3px;vertical-align:-3px" alt="">` : "⚪⚫";
     render(`${barra("Rigori")}
       <div class="shots">${[0, 1, 2, 3, 4].map((i) => i < esiti.length ? `<i class="${esiti[i] ? "g" : "p"}">${esiti[i] ? "⚽" : "✕"}</i>` : "<i></i>").join("")}</div>
-      <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">${f ? `<img src="${esc(f)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff" alt="">` : ""}<span>Tira <b>${esc(g.nome)}</b>! In porta c'è papà Mattia 🎯</span></p>
+      <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">${f ? `<img src="${esc(f)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff" alt="">` : ""}<span>Tira <b>${esc(g.nome)}</b>!<br>In porta: <b>${esc(por.nome)}</b> ${segno}</span></p>
       <div class="pitch"><div class="goal"><div class="zones">${[0, 1, 2, 3, 4, 5].map((i) => `<button data-z="${i}"></button>`).join("")}</div></div>
-        <div class="keeper" id="kp"><div class="kav">${avatarPapa("felice", false)}</div><div class="guanti">🧤🧤</div></div><div class="ball" id="bl">⚽</div></div>`);
+        <div class="keeper" id="kp"><div class="kav ${por.maglia || ""}">${fp ? `<img src="${esc(fp)}" alt="">` : "🧤"}</div><div class="guanti">🧤🧤</div></div><div class="ball" id="bl">⚽</div></div>`);
     parla(`Tira ${g.nome}! Dove vuoi tirare?`);
     $app.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => tira(+b.dataset.z));
   };
@@ -518,10 +520,9 @@ function partitaRigori(sq) {
     bl.style.left = PORTA_X[col] + "%"; bl.style.top = PORTA_Y[riga] + "%"; bl.style.fontSize = "34px";
     setTimeout(() => {
       const res = document.createElement("div"); res.className = "result";
-      res.textContent = parato ? "🧤 PARATO!" : "GOOOL! 🎉";
+      res.textContent = parato ? `🧤 Parato da ${PORTIERI[sq].nome.split(" ").pop()}!` : "GOOOL! 🎉";
       $app.querySelector(".pitch").appendChild(res);
-      kp.querySelector(".kav").innerHTML = avatarPapa(parato ? "festa" : "triste", false);
-      if (parato) { vibra(150); parla(pick(["Parato! Papà Mattia è fortissimo!", "Parato! Peccato!", "Papà Mattia l'ha presa!"], 1)[0]); } else { vibra([50, 50, 50]); coriandoli(60); S.gol++; parla(pick(["Gooool! Che tiro!", "Gol! Papà Mattia non ci è arrivato!", "Goool! Imparabile!"], 1)[0]); }
+      if (parato) { vibra(150); } else { vibra([50, 50, 50]); coriandoli(60); S.gol++; }
       esiti.push(!parato);
       if (!parato) { const f = stella(); if (f !== null) nuove.push(f); }
       setTimeout(() => { tiro++; draw(); }, 1700);

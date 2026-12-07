@@ -157,4 +157,11 @@ const LUOGHI = [
   { nome: "Stadio Maksimir (Zagabria)", wiki: "Stadion Maksimir" },
 ];
 
+// Portieri avversari ai rigori, in base alla squadra con cui tira Marin (verificati dicembre 2026)
+const PORTIERI = {
+  svizzera: { nome: "Emiliano Martínez", wiki: "Emiliano Martínez", desc: "il portiere dell'Argentina", paese: "argentina" },
+  inter: { nome: "Guglielmo Vicario", wiki: "Guglielmo Vicario", desc: "il portiere della Juventus", maglia: "juve" },
+  croazia: { nome: "Mike Maignan", wiki: "Mike Maignan", desc: "il portiere della Francia", paese: "francia" },
+};
+
 const RUOLI = { P: "portiere", D: "difensore", C: "centrocampista", A: "attaccante" };

@@ -169,7 +169,7 @@ function primoAvvio() {
 function schermataBlocco() {
   zitto();
   parla(`Bravo Marin! Hai giocato ${S.limiteMin} minuti. Per continuare chiedi a mamma o papà.`);
-  tastierino(`<div class="big">⏰</div><h2>Fine del primo tempo!</h2>`,
+  tastierino(`<div class="avatar-big">${avatarPapa("felice")}</div><h2>Fine del primo tempo!</h2>`,
     "Bravo Marin! Per giocare ancora chiedi a mamma o papà di mettere il PIN.",
     (p) => {
       if (hashPin(p) !== S.pin) return "PIN sbagliato";
@@ -252,7 +252,7 @@ function figurinaHTML(i, aperta = true) {
 function mostraFigurina(i, dopo) {
   const g = GIOCATORI[i];
   vibra([40, 60, 40]);
-  render(`<div class="reveal"><h2>🎉 Nuova figurina!</h2><div class="raggi">${figurinaHTML(i)}</div>
+  render(`<div class="reveal"><div class="avatar-big">${avatarMarin("festa")}</div><h2>🎉 Nuova figurina!</h2><div class="raggi">${figurinaHTML(i)}</div>
     <p class="sub">${RUOLI[g.ruolo]} · ${SQUADRE[g.squadra].nome}${g.club ? " · gioca nel " + esc(g.club) : ""}</p>
     <button class="btn" id="ok">Fantastico! ➜</button></div>`);
   coriandoli();
@@ -276,7 +276,8 @@ function home() {
   if (bloccato) return schermataBlocco();
   const fatti = 5 - (S.prossima - S.stelle);
   render(`
-    <div class="hero"><div class="avatar">⚽</div><div><h1>Campioni di Marin</h1><p>Inter · Svizzera · Croazia</p></div></div>
+    <div class="hero"><div class="avatar">${avatarMarin("felice")}</div><div><h1>Campioni di Marin</h1><p>Inter · Svizzera · Croazia</p></div></div>
+    ${fumetto("papa", pick(FRASI_PAPA, 1)[0])}
     <div class="next"><div class="lbl"><span>⭐ ${S.stelle} stelle</span><span>Prossima figurina: ${fatti}/5</span></div><div class="bar"><i style="width:${fatti * 20}%"></i></div></div>
     <div class="menu">
       <button class="tile g1" data-go="quiz"><span class="ico">❓</span>Quiz<small>Rispondi e vinci stelle</small></button>
@@ -329,7 +330,7 @@ function fineGioco(titolo, testo, valore, tot, nuovoRecord, ancora) {
   const perfetto = valore === tot;
   const coppa = perfetto ? "🏆" : valore >= tot / 2 ? "🥈" : "💪";
   render(`${barra(titolo)}<div class="end card"><div class="big">${coppa}</div>
-    <h2>${testo}</h2><p>${perfetto ? "Perfetto, sei un campione!" : "Bravo! Riprova per fare ancora meglio."}</p>
+    <h2>${testo}</h2>${fumetto("papa", perfetto ? "Perfetto Marin, sei un campione! 🏆" : valore >= tot / 2 ? "Bravissimo Marin! Sono fiero di te!" : "Bravo Marin! Riproviamo insieme?", valore >= tot / 2 ? "festa" : "felice")}
     ${nuovoRecord ? `<p class="pill">🎖️ Nuovo record!</p>` : ""}</div>
     <div class="row"><button class="btn" id="ancora">Gioca ancora</button><button class="btn sec" id="casa">Menu</button></div>`);
   if (perfetto || nuovoRecord) coriandoli();
@@ -477,10 +478,11 @@ function rigori() {
     if (s !== "inter") b.querySelector(".ico").innerHTML = `<img src="${bandiera(s, 160)}" style="width:80px;border-radius:8px" alt="">`;
     b.onclick = () => partitaRigori(s);
   });
-  parla("Con che maglia vuoi tirare i rigori? Inter, Svizzera, oppure Croazia?");
+  parla("Con che maglia vuoi tirare i rigori contro papà Mattia? Inter, Svizzera, oppure Croazia?");
 }
 
 // coordinate (in % del campo) dei 6 punti della porta: stesse per palla e portiere
+const FRASI_PAPA = ["Ciao Marin! Facciamo una partita?", "Forza Inter! A cosa giochiamo oggi?", "Riuscirai a battermi ai rigori? 🧤", "Quante figurine trovi oggi?", "Sei pronto, campione?"];
 const PORTA_X = [22, 50, 78], PORTA_Y = [20, 40]; // la porta occupa x 7%..93% e y 9%..51% del campo
 
 function partitaRigori(sq) {
@@ -497,9 +499,9 @@ function partitaRigori(sq) {
     const f = foto(g);
     render(`${barra("Rigori")}
       <div class="shots">${[0, 1, 2, 3, 4].map((i) => i < esiti.length ? `<i class="${esiti[i] ? "g" : "p"}">${esiti[i] ? "⚽" : "✕"}</i>` : "<i></i>").join("")}</div>
-      <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">${f ? `<img src="${esc(f)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff" alt="">` : ""}<span>Tira <b>${esc(g.nome)}</b>! Tocca un bersaglio 🎯</span></p>
+      <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">${f ? `<img src="${esc(f)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #fff" alt="">` : ""}<span>Tira <b>${esc(g.nome)}</b>! In porta c'è papà Mattia 🎯</span></p>
       <div class="pitch"><div class="goal"><div class="zones">${[0, 1, 2, 3, 4, 5].map((i) => `<button data-z="${i}"></button>`).join("")}</div></div>
-        <div class="keeper" id="kp">🧤</div><div class="ball" id="bl">⚽</div></div>`);
+        <div class="keeper" id="kp"><div class="kav">${avatarPapa("felice", false)}</div><div class="guanti">🧤🧤</div></div><div class="ball" id="bl">⚽</div></div>`);
     parla(`Tira ${g.nome}! Dove vuoi tirare?`);
     $app.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => tira(+b.dataset.z));
   };
@@ -521,7 +523,8 @@ function partitaRigori(sq) {
       const res = document.createElement("div"); res.className = "result";
       res.textContent = parato ? "🧤 PARATO!" : "GOOOL! 🎉";
       $app.querySelector(".pitch").appendChild(res);
-      if (parato) { vibra(150); parla("Parato! Peccato!"); } else { vibra([50, 50, 50]); coriandoli(60); S.gol++; parla("Gooool! Che tiro!"); }
+      kp.querySelector(".kav").innerHTML = avatarPapa(parato ? "festa" : "triste", false);
+      if (parato) { vibra(150); parla(pick(["Parato! Papà Mattia è fortissimo!", "Parato! Peccato!", "Papà Mattia l'ha presa!"], 1)[0]); } else { vibra([50, 50, 50]); coriandoli(60); S.gol++; parla(pick(["Gooool! Che tiro!", "Gol! Papà Mattia non ci è arrivato!", "Goool! Imparabile!"], 1)[0]); }
       esiti.push(!parato);
       if (!parato) { const f = stella(); if (f !== null) nuove.push(f); }
       setTimeout(() => { tiro++; draw(); }, 1700);

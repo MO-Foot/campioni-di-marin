@@ -104,6 +104,7 @@ const TROFEI = [
   { id: "gol50", e: "⚽", t: "50 gol segnati", ok: () => S.gol >= 50 },
   { id: "giuste100", e: "💯", t: "100 risposte giuste", ok: () => S.giuste >= 100 },
   { id: "stelle100", e: "🌟", t: "100 stelle", ok: () => S.stelle >= 100 },
+  { id: "mate10", e: "🧮", t: "Palloni: 10 su 10", ok: () => (S.record.palloni || 0) >= 10 },
   { id: "partite20", e: "🎮", t: "20 partite giocate", ok: () => S.partite >= 20 },
 ];
 function completo(sq) { return GIOCATORI.every((g, i) => g.squadra !== sq || S.figurine.includes(i)); }
@@ -283,11 +284,12 @@ function home() {
       <button class="tile g2" data-go="memory"><span class="ico">🧠</span>Memory<small>Trova le coppie</small></button>
       <button class="tile g3" data-go="bandiere"><span class="ico">🚩</span>Bandiere<small>Di che Paese è?</small></button>
       <button class="tile g4" data-go="rigori"><span class="ico">🥅</span>Rigori<small>Batti il portiere</small></button>
+      <button class="tile g7 wide" data-go="palloni"><span class="ico">➕</span>Palloni e numeri<small>Tocca il pallone con il risultato giusto</small></button>
       <button class="tile g5 wide" data-go="album"><span class="ico">📒</span>Album figurine<small>${S.figurine.length} di ${GIOCATORI.length} trovate</small></button>
       <button class="tile g6 wide" data-go="trofei"><span class="ico">🏆</span>Bacheca trofei<small>${S.trofei.length} di ${TROFEI.length} trofei vinti</small></button>
     </div>
     <button class="link" id="gen">⚙️ Area genitori</button>`);
-  $app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { vibra(); ({ quiz: sceltaLivello, memory: sceltaMemory, bandiere, rigori, album: () => album("inter"), trofei })[b.dataset.go](); });
+  $app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { vibra(); ({ quiz: sceltaLivello, memory: sceltaMemory, bandiere, rigori, palloni, album: () => album("inter"), trofei })[b.dataset.go](); });
   $app.querySelector("#gen").onclick = impostazioni;
 }
 
@@ -531,6 +533,83 @@ function partitaRigori(sq) {
   draw();
 }
 
+// ================= PALLONI E NUMERI =================
+// Una somma in alto (massimo 10) e dei palloni che salgono: si tocca quello con il risultato giusto.
+let palloniLoop = null;
+function palloni() {
+  const TOT = 10;
+  let round = 0, giuste = 0, sbagliA = 0;
+  const nuove = [];
+  const nuovaSomma = () => { const r = 2 + rnd(9); const a = 1 + rnd(r - 1); return { a, b: r - a, r }; }; // risultato da 2 a 10
+  const pallini = (n, cls) => Array.from({ length: n }, () => `<i class="${cls}">⚽</i>`).join("");
+  const giro = () => {
+    cancelAnimationFrame(palloniLoop);
+    if (bloccato) return;
+    if (round >= TOT) {
+      const rec = registraRecord("palloni", giuste);
+      return mostraFigurineInFila(nuove, () => fineGioco("Palloni e numeri", `${giuste} su ${TOT}!`, giuste, TOT, rec, palloni));
+    }
+    const q = nuovaSomma();
+    const opz = new Set([q.r]);
+    while (opz.size < 4) { const x = Math.max(0, Math.min(10, q.r + (rnd(7) - 3))); opz.add(x); }
+    render(`${barra("Palloni e numeri")}
+      <div class="dots">${Array.from({ length: TOT }, (_, i) => `<i class="${i < round ? "ok" : i === round ? "cur" : ""}"></i>`).join("")}</div>
+      <div class="qcard somma">
+        <div class="conto">${q.a} <span>+</span> ${q.b} <span>=</span> <b class="qm">?</b></div>
+        <div class="aiuto">${pallini(q.a, "pa")}<em>+</em>${pallini(q.b, "pb")}</div>
+      </div>
+      <div class="cielo" id="cielo"></div>`);
+    const cielo = $app.querySelector("#cielo");
+    const W = () => cielo.clientWidth, H = () => cielo.clientHeight;
+    const valori = shuffle([...opz]);
+    const col = ["#1f6bff", "#ff4d5e", "#2fd47a", "#8b5cff"];
+    const balls = valori.map((v, i) => {
+      const el = document.createElement("button");
+      el.className = "pallone"; el.style.setProperty("--c", col[i]);
+      el.innerHTML = `<span>${v}</span>`;
+      cielo.appendChild(el);
+      const b = { el, v, x: 0, y: 0, vy: 0, fase: Math.random() * 6, preso: false };
+      const reset = (primo) => {
+        const larg = W() / valori.length;
+        b.x = larg * i + larg / 2 - 40 + (Math.random() - 0.5) * 16;
+        b.y = H() + (primo ? i * 60 + Math.random() * 40 : 20 + Math.random() * 80);
+        b.vy = 0.9 + Math.random() * 0.5;
+      };
+      b.reset = reset; reset(true);
+      el.onclick = () => tocca(b);
+      return b;
+    });
+    let finito = false;
+    const tocca = (b) => {
+      if (finito || b.preso) return;
+      if (b.v === q.r) {
+        finito = true; b.preso = true; vibra(40);
+        b.el.classList.add("scoppia");
+        $app.querySelector(".qm").textContent = q.r; $app.querySelector(".qm").classList.add("giusto");
+        if (sbagliA === 0) { giuste++; S.giuste++; const f = stella(); if (f !== null) nuove.push(f); }
+        coriandoli(50);
+        setTimeout(() => { round++; sbagliA = 0; giro(); }, 1300);
+      } else {
+        vibra(150); sbagliA++;
+        b.el.classList.add("no"); setTimeout(() => b.el.classList.remove("no"), 450);
+        if (sbagliA >= 2) toast(`Conta i palloni: ${q.a} + ${q.b}`, 2500);
+      }
+    };
+    const loop = () => {
+      if (!document.body.contains(cielo)) return;
+      balls.forEach((b) => {
+        if (b.preso) return;
+        b.y -= b.vy; b.fase += 0.04;
+        if (b.y < -100) b.reset(false);
+        b.el.style.transform = `translate(${b.x + Math.sin(b.fase) * 10}px, ${b.y}px)`;
+      });
+      palloniLoop = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+  giro();
+}
+
 // ================= ALBUM =================
 function album(tab) {
   const lista = GIOCATORI.map((g, i) => ({ g, i })).filter((x) => x.g.squadra === tab);
@@ -559,6 +638,7 @@ function trofei() {
       <div class="stat"><div class="v">${r.quiz2 ?? "-"}<small>/10</small></div><div class="l">Quiz campione</div></div>
       <div class="stat"><div class="v">${r.bandiere ?? "-"}<small>/10</small></div><div class="l">Bandiere</div></div>
       <div class="stat"><div class="v">${r.rigori ?? "-"}<small>/5</small></div><div class="l">Rigori</div></div>
+      <div class="stat"><div class="v">${r.palloni ?? "-"}<small>/10</small></div><div class="l">Palloni e numeri</div></div>
       <div class="stat"><div class="v">${r.memory ?? "-"}</div><div class="l">Memory (meno mosse)</div></div>
       <div class="stat"><div class="v">${S.partite}</div><div class="l">partite giocate</div></div>
     </div>

@@ -229,3 +229,28 @@ h2 { text-align: center; font-size: 26px; font-weight: 700; margin: 6px 0 18px; 
 .keeper .kav img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .keeper .kav.juve { border-color: #000; box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0,0,0,.4); }
 .result { font-size: 34px; }
+
+/* ---------- palloni e numeri ---------- */
+.g7 { background: linear-gradient(135deg, #00b3a4, #3ec7ff); }
+.somma .conto { font-size: 54px; font-weight: 700; letter-spacing: 2px; }
+.somma .conto span { color: var(--oro); margin: 0 4px; }
+.somma .qm { display: inline-block; min-width: 56px; border-radius: 16px; background: rgba(255,255,255,.16); padding: 0 10px; }
+.somma .qm.giusto { background: var(--verde); animation: pulsa .5s; }
+.somma .aiuto { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; margin-top: 10px; font-size: 22px; }
+.somma .aiuto em { font-style: normal; color: var(--oro); font-weight: 700; margin: 0 8px; }
+.somma .aiuto .pb { filter: hue-rotate(160deg) saturate(2); }
+.cielo { position: relative; height: 52vh; min-height: 320px; margin-top: 14px; border-radius: 28px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(62,199,255,.25), rgba(31,107,255,.08)); border: 1px solid var(--bordo); }
+.pallone { position: absolute; left: 0; top: 0; width: 80px; height: 80px; border: none; padding: 0; border-radius: 50%; will-change: transform;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 8%, transparent 9%),
+    radial-gradient(circle at 50% 50%, #fff 0 58%, transparent 59%),
+    var(--c);
+  box-shadow: inset -6px -8px 0 rgba(0,0,0,.18), 0 10px 18px rgba(0,0,0,.35); }
+.pallone::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 18deg, transparent 0 62deg, rgba(0,0,0,.12) 62deg 72deg, transparent 72deg 134deg, rgba(0,0,0,.12) 134deg 144deg, transparent 144deg 206deg, rgba(0,0,0,.12) 206deg 216deg, transparent 216deg 278deg, rgba(0,0,0,.12) 278deg 288deg, transparent 288deg 350deg, rgba(0,0,0,.12) 350deg 360deg); }
+.pallone span { position: relative; font-family: inherit; font-size: 38px; font-weight: 700; color: #0b1d5c; }
+.pallone.no { animation: sbaglio .45s; }
+@keyframes sbaglio { 30% { filter: brightness(.6) sepia(1) hue-rotate(-40deg) saturate(5); scale: .85; } }
+.pallone.scoppia { animation: scoppia .45s forwards; }
+@keyframes scoppia { 50% { opacity: 1; filter: brightness(1.4); } 100% { opacity: 0; filter: brightness(2); scale: 1.8; } }
